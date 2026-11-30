@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vivendo o Novo</title>
+<meta name="description" content="App do Ministério de Louvor Vivendo o Novo">
+<meta name="theme-color" content="#3d2314">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="preload" href="logo.png" as="image">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vivendo o Novo">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+  :root{
+    /* Paleta da logo do Ministério: marrom da cruz e da Bíblia, dourado da luz, azul-marinho da guitarra */
+    --roxo:#3d2314; --roxo-2:#5c3a22; --roxo-claro:#f6ead3;
+    --dourado:#e8a93a; --dourado-escuro:#b97d14; --marinho:#141a2e;
+    --fundo:#faf6ee; --card:#ffffff;
+    --texto:#22170f; --suave:#7a6a5c; --borda:#ecdfc9; --perigo:#b03a2e;
+    --raio:16px; --sombra:0 2px 12px rgba(61,35,20,.08);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--texto);
+       -webkit-font-smoothing:antialiased;min-height:100vh}
+  button{font:inherit;cursor:pointer}
+  input,textarea,select{font:inherit}
+  .tela{display:none}
+  .tela.ativa{display:block}
+
+  /* ---------- Login / restrito ---------- */
+  .centro{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;text-align:center;
+          background:radial-gradient(ellipse at 50% 28%,rgba(232,169,58,.28) 0%,rgba(232,169,58,0) 55%),var(--fundo);color:var(--texto)}
+  .logo-grande{width:min(300px,78vw);height:auto;margin-bottom:18px;filter:drop-shadow(0 6px 18px rgba(61,35,20,.12))}
+  .logo{width:96px;height:96px;border-radius:28px;background:var(--roxo-claro);display:flex;align-items:center;justify-content:center;
+        font-size:40px;margin-bottom:20px;border:1px solid var(--borda)}
+  .centro h1{margin:0 0 6px;font-size:26px;color:var(--roxo)}
+  .centro p{margin:0 0 28px;color:var(--suave);max-width:340px;line-height:1.5}
+  .btn-google{display:inline-flex;align-items:center;gap:12px;background:var(--roxo);color:#fff;border:0;border-radius:999px;
+              padding:14px 26px;font-weight:600;font-size:16px;box-shadow:0 8px 22px rgba(61,35,20,.28)}
+  .btn-google svg{background:#fff;border-radius:50%;padding:3px;width:26px!important;height:26px!important}
+  .versiculo{margin-top:34px;font-size:13px;color:var(--suave);font-style:italic;max-width:320px}
+  .btn-google svg{width:20px;height:20px}
+  .link-claro{background:none;border:0;color:#fff;text-decoration:underline;margin-top:18px;opacity:.9}
+
+  /* ---------- App ---------- */
+  header.topo{position:sticky;top:0;z-index:10;background:var(--roxo);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;
+              display:flex;align-items:center;gap:12px}
+  header.topo .marca{font-weight:800;font-size:18px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header.topo .marca small{display:block;font-weight:500;font-size:12px;opacity:.75;overflow:hidden;text-overflow:ellipsis}
+  header.topo .marca-logo,header.topo .avatar,header.topo .btn-topo{flex:none}
+  .marca-logo{width:40px;height:40px;border-radius:12px;background:var(--fundo);padding:3px;display:flex;align-items:center;justify-content:center}
+  .marca-logo img{width:100%;height:100%;object-fit:contain}
+  header.topo{border-bottom:3px solid var(--dourado)}
+  .avatar{width:34px;height:34px;border-radius:50%;background:var(--roxo-2);display:flex;align-items:center;justify-content:center;
+          font-weight:700;overflow:hidden;border:2px solid rgba(255,255,255,.3)}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .btn-topo{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:10px;padding:7px 12px;font-size:13px}
+  main{max-width:720px;margin:0 auto;padding:16px 16px calc(160px + env(safe-area-inset-bottom))}
+  .secao-titulo{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
+  .secao-titulo h2{margin:0;font-size:22px}
+  .contador{color:var(--suave);font-size:14px}
+
+  .card{background:var(--card);border-radius:var(--raio);box-shadow:var(--sombra);padding:16px;margin-bottom:12px;border:1px solid var(--borda)}
+  .card.fixado{border-left:5px solid var(--dourado)}
+  .aviso-meta{display:flex;gap:8px;align-items:center;color:var(--suave);font-size:13px;margin-bottom:6px;flex-wrap:wrap}
+  .pino{background:#fbecd0;color:#8a5a0b;border-radius:999px;padding:2px 9px;font-weight:600;font-size:12px}
+  .card h3{margin:0 0 6px;font-size:17px}
+  .card .corpo{white-space:pre-wrap;line-height:1.5;word-wrap:break-word}
+  .acoes{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:12px}
+  .btn-mini{border:1px solid var(--borda);background:#fff;color:var(--texto);border-radius:12px;min-height:42px;padding:8px 6px;font-size:14px;
+            font-weight:600;white-space:nowrap}
+  .btn-mini.perigo{color:var(--perigo);border-color:#f0c9c4}
+
+  .busca:focus,.campo input:focus,.campo textarea:focus{outline:2px solid var(--dourado);outline-offset:0;border-color:var(--dourado)}
+  .atalhos{display:flex;gap:8px;overflow-x:auto;margin:-4px -16px 14px;padding:2px 16px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .atalhos::-webkit-scrollbar{display:none}
+  .atalho{flex:none;border:1px solid var(--borda);background:#fff;color:var(--texto);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600;white-space:nowrap}
+  .atalho.ativo{background:var(--roxo);border-color:var(--roxo);color:#fff}
+  .busca{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--borda);background:#fff;margin-bottom:14px;font-size:16px}
+  .musica-topo{display:grid;grid-template-columns:48px 1fr 24px;align-items:center;gap:12px;cursor:pointer}
+  .musica-topo .seta{width:24px;height:24px;color:var(--suave);transition:transform .2s}
+  .card.aberto .musica-topo .seta{transform:rotate(180deg)}
+  .musica-topo .info{flex:1;min-width:0}
+  .musica-topo h3{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .musica-topo .artista{color:var(--suave);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tom{background:var(--roxo-claro);color:var(--dourado-escuro);border:1px solid #f0d9ad;font-weight:800;border-radius:12px;width:48px;height:48px;
+       display:flex;align-items:center;justify-content:center;font-size:15px;overflow:hidden}
+  .icones{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;font-size:12px;color:var(--suave)}
+  .icones span{background:#f7f0e3;border-radius:6px;padding:2px 7px;white-space:nowrap;line-height:1.4}
+  @media (max-width:400px){
+    .icones{gap:4px}
+    .icones span{font-size:11px;padding:2px 5px}
+    .musica-topo{gap:10px;grid-template-columns:44px 1fr 22px}
+    .tom{width:44px;height:44px}
+    .card{padding:14px}
+  }
+  .detalhe{margin-top:14px;border-top:1px dashed var(--borda);padding-top:14px;display:none}
+  .card.aberto .detalhe{display:block}
+  /* Player de áudio próprio (o player padrão do iPhone fica apagado/translúcido) */
+  .player{background:linear-gradient(160deg,var(--roxo) 0%,var(--roxo-2) 100%);color:#fff;border-radius:18px;padding:14px 16px 12px;margin-bottom:12px}
+  .player input[type=range]{width:100%;margin:0;accent-color:var(--dourado);height:26px;background:transparent;display:block}
+  .player .tempos{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-variant-numeric:tabular-nums;margin-top:2px}
+  .player .tempos span{opacity:.85;min-width:40px}
+  .player .tempos .t-total{text-align:right}
+  .player .controles{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:8px}
+  .player .pp{flex:none;width:56px;height:56px;border-radius:50%;border:0;background:var(--dourado);color:var(--roxo);
+              display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.28);transition:transform .1s}
+  .player .pp svg{width:24px;height:24px}
+  .player .pular{flex:none;position:relative;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;
+                 display:flex;align-items:center;justify-content:center;transition:transform .1s,background .15s}
+  .player .pular svg{width:30px;height:30px}
+  .player .pular span{position:absolute;font-size:10px;font-weight:800;top:50%;left:50%;transform:translate(-50%,-38%)}
+  .player .pp:active,.player .pular:active{transform:scale(.9)}
+  .player .pular:active{background:rgba(232,169,58,.35)}
+  .player.carregando .pp{opacity:.7}
+  .player.carregando .pp svg{animation:girar 1s linear infinite}
+  @keyframes girar{to{transform:rotate(360deg)}}
+  .botoes-musica{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .botoes-musica > :only-child{grid-column:1 / -1}
+  .btn-acao{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--roxo);color:#fff;border:0;border-radius:12px;
+            min-height:46px;padding:10px 8px;font-size:15px;font-weight:600;text-decoration:none;text-align:center;white-space:nowrap}
+  .btn-acao.sec{background:var(--roxo-claro);color:var(--roxo)}
+  .obs{color:var(--texto);font-size:14px;white-space:pre-wrap;background:#faf3e6;border-radius:12px;padding:10px 12px;line-height:1.45;margin-bottom:12px}
+  .obs b{display:block;font-size:12px;color:var(--suave);margin-bottom:2px}
+  .vazio{text-align:center;color:var(--suave);padding:40px 16px}
+  .vazio .grande{font-size:40px;margin-bottom:8px}
+
+  /* Comunidade */
+  .bloco-titulo{display:flex;align-items:baseline;justify-content:space-between;margin:6px 0 10px}
+  .bloco-titulo h3{margin:0;font-size:17px}
+  .equipe{background:var(--card);border:1px solid var(--borda);border-radius:var(--raio);box-shadow:var(--sombra);margin-bottom:22px;overflow:hidden}
+  .pessoa{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:11px 14px;border-top:1px solid #f3ead9}
+  .pessoa:first-child{border-top:0}
+  .pessoa .foto{position:relative;width:44px;height:44px;border-radius:50%;background:var(--roxo-claro);color:var(--roxo);font-weight:800;
+                display:flex;align-items:center;justify-content:center;font-size:17px}
+  .pessoa .foto img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+  .pessoa .foto i{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;background:#2fb344;border:2px solid #fff;display:none}
+  .pessoa.online .foto i{display:block}
+  .pessoa.nunca .foto{opacity:.45}
+  .pessoa .nome{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pessoa .quando{font-size:13px;color:var(--suave)}
+  .pessoa.online .quando{color:#1f8a33;font-weight:600}
+  .selo{font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;background:#f7f0e3;color:var(--dourado-escuro);white-space:nowrap}
+  .nova-sugestao{background:var(--card);border:1px solid var(--borda);border-radius:var(--raio);box-shadow:var(--sombra);padding:14px;margin-bottom:14px}
+  .nova-sugestao textarea{width:100%;min-height:84px;border:1px solid var(--borda);border-radius:12px;padding:11px 12px;font-size:16px;resize:vertical;background:#fff}
+  .nova-sugestao textarea:focus{outline:2px solid var(--dourado);border-color:var(--dourado)}
+  .nova-sugestao .linha-envio{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+  .nova-sugestao small{color:var(--suave)}
+  .sugestao .topo-sug{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--suave);margin-bottom:6px}
+  .status{font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px}
+  .status.nova{background:#e8eefc;color:#2a4a9a}
+  .status.analise{background:#fbecd0;color:#8a5a0b}
+  .status.feita{background:#dff3e3;color:#1f7a32}
+  .sugestao.feita .corpo{opacity:.7}
+  nav.abas{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--borda);display:flex;z-index:10;
+           padding-bottom:env(safe-area-inset-bottom)}
+  nav.abas button{flex:1;background:none;border:0;padding:10px 0 12px;color:var(--suave);font-size:12px;font-weight:600;
+                  display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav.abas button .ic{font-size:22px}
+  nav.abas button.ativa{color:var(--roxo)}
+  .fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;
+       background:var(--dourado);color:var(--roxo);font-size:30px;font-weight:700;box-shadow:0 8px 22px rgba(232,169,58,.5);z-index:11;display:none}
+  .fab.visivel{display:block}
+
+  /* ---------- Formulário (modal) ---------- */
+  dialog{border:0;border-radius:20px;padding:0;width:min(560px,94vw);max-height:90vh;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  dialog::backdrop{background:rgba(34,23,15,.55)}
+  .form{padding:20px}
+  .form h2{margin:0 0 16px;font-size:20px}
+  .campo{margin-bottom:14px}
+  .campo label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+  .campo input[type=text],.campo input[type=url],.campo textarea{width:100%;padding:11px 12px;border:1px solid var(--borda);border-radius:10px;font-size:16px;background:#fff}
+  .campo textarea{min-height:110px;resize:vertical}
+  .campo .dica{font-size:12px;color:var(--suave);margin-top:4px}
+  .check{display:flex;gap:8px;align-items:center;font-size:14px}
+  .linha{display:flex;gap:10px}
+  .linha .campo{flex:1}
+  .rodape-form{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+  .btn{border:0;border-radius:12px;padding:12px 18px;font-weight:600}
+  .btn.prim{background:var(--roxo);color:#fff}
+  .btn.prim:disabled{opacity:.6}
+  .btn.sec{background:#f3ece0;color:var(--texto)}
+  .arquivo-atual{font-size:13px;background:#f7f0e3;border-radius:8px;padding:6px 10px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+
+  .toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--marinho);color:#fff;
+         padding:11px 18px;border-radius:12px;font-size:14px;z-index:100;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+  .toast.on{opacity:1}
+  dialog .toast{position:fixed;bottom:24px}
+  .carregando{text-align:center;color:var(--suave);padding:30px}
+</style>
+</head>
+<body>
+
+<!-- ============ CARREGANDO ============ -->
+<section id="tela-inicio" class="tela ativa">
+  <div class="centro"><img class="logo-grande" src="logo.png" alt="Ministério Vivendo o Novo"><p>Carregando…</p></div>
+</section>
+
+<!-- ============ LOGIN ============ -->
+<section id="tela-login" class="tela">
+  <div class="centro">
+    <img class="logo-grande" src="logo.png" alt="Ministério Vivendo o Novo">
+    <p>Avisos, músicas, cifras e áudios da equipe de louvor em um só lugar.</p>
+    <button class="btn-google" id="btn-entrar">
+      <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      Entrar com Google
+    </button>
+    <div class="versiculo">“Cantai ao Senhor um cântico novo.” — Salmos 96:1</div>
+  </div>
+</section>
+
+<!-- ============ ACESSO RESTRITO ============ -->
+<section id="tela-restrito" class="tela">
+  <div class="centro">
+    <div class="logo">🔒</div>
+    <h1>Acesso restrito</h1>
+    <p>O e-mail <b id="restrito-email"></b> não está na lista da equipe. Se você faz parte do ministério, fale com o Bruno ou a Iasmim.</p>
+    <button class="btn-google" id="btn-outra-conta">Entrar com outra conta</button>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<section id="tela-app" class="tela">
+  <header class="topo">
+    <div class="marca-logo"><img src="logo-simbolo.png" alt=""></div>
+    <div class="marca">Vivendo o Novo<small id="saudacao"></small></div>
+    <button class="btn-topo" id="btn-instalar" style="display:none">Instalar</button>
+    <div class="avatar" id="avatar"></div>
+    <button class="btn-topo" id="btn-sair">Sair</button>
+  </header>
+
+  <main>
+    <div id="aba-avisos">
+      <div class="secao-titulo"><h2>Avisos</h2><span class="contador" id="cont-avisos"></span></div>
+      <div id="lista-avisos"><div class="carregando">Carregando avisos…</div></div>
+    </div>
+    <div id="aba-comunidade" style="display:none">
+      <div class="secao-titulo"><h2>Comunidade</h2></div>
+      <div class="bloco-titulo"><h3>👥 Equipe</h3><span class="contador" id="cont-equipe"></span></div>
+      <div class="equipe" id="lista-equipe"></div>
+      <div class="bloco-titulo"><h3>💡 Sugestões de melhoria</h3><span class="contador" id="cont-sugestoes"></span></div>
+      <form class="nova-sugestao" id="f-sugestao">
+        <textarea name="texto" maxlength="1000" required placeholder="Tem uma ideia para melhorar o app ou o ministério? Escreva aqui 🙂"></textarea>
+        <div class="linha-envio"><small>Bruno e Iasmim vão ver sua sugestão.</small><button class="btn prim" type="submit">Enviar</button></div>
+      </form>
+      <div id="lista-sugestoes"></div>
+    </div>
+    <div id="aba-musicas" style="display:none">
+      <div class="secao-titulo"><h2>Músicas</h2><span class="contador" id="cont-musicas"></span></div>
+      <input class="busca" id="busca" type="search" placeholder="Buscar música, voz, tom ou observação…" enterkeyhint="search">
+      <div class="atalhos" id="atalhos"></div>
+      <div id="lista-musicas"><div class="carregando">Carregando músicas…</div></div>
+    </div>
+  </main>
+
+  <button class="fab" id="fab" aria-label="Adicionar">+</button>
+
+  <nav class="abas">
+    <button data-aba="avisos" class="ativa"><span class="ic">📢</span>Avisos</button>
+    <button data-aba="musicas"><span class="ic">🎵</span>Músicas</button>
+    <button data-aba="comunidade"><span class="ic">👥</span>Comunidade</button>
+  </nav>
+</section>
+
+<dialog id="modal"><div class="form" id="modal-conteudo"></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+// =====================================================================
+// Configuração do Supabase. Quem protege os dados são as regras de segurança do banco.
+// =====================================================================
+// Os endereços NÃO ficam no código: o config.js é gerado na publicação (variáveis da Vercel).
+const SUPABASE_URL = window.APP_CONFIG?.url;
+const SUPABASE_KEY = window.APP_CONFIG?.key;
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const LIMITE_AUDIO = 50 * 1024 * 1024;  // 50 MB (limite do plano grátis)
+const LIMITE_PDF   = 20 * 1024 * 1024;  // 20 MB
+
+const estado = { usuario: null, membro: null, membros: {}, equipe: [], sugestoes: [], online: new Set(), avisos: [], musicas: [], aba: 'avisos', busca: '', abertas: new Set() };
+const urlCache = {};
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ehAdmin = () => estado.membro?.papel === 'admin';
+const fmtData = d => new Intl.DateTimeFormat('pt-BR', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }).format(new Date(d));
+const linkSeguro = u => /^https?:\/\//i.test(u || '') ? u : null;
+
+function toast(msg, ms = 2600) {
+  const t = $('#toast');
+  // com o formulário aberto, a mensagem precisa ficar DENTRO dele, senão fica escondida atrás
+  const modal = $('#modal');
+  (modal.open ? modal : document.body).appendChild(t);
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms);
+}
+function mostrarTela(nome) {
+  document.querySelectorAll('.tela').forEach(el => el.classList.remove('ativa'));
+  $('#tela-' + nome).classList.add('ativa');
+}
+
+// ---------------------------------------------------------------- LOGIN
+async function entrar() {
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } }
+  });
+  if (error) toast('Não foi possível entrar: ' + error.message);
+}
+$('#btn-entrar').onclick = entrar;
+$('#btn-outra-conta').onclick = async () => { await sb.auth.signOut(); entrar(); };
+$('#btn-sair').onclick = async () => { await sb.auth.signOut(); };
+
+let usuarioAtualId = null;
+sb.auth.onAuthStateChange((evento, sessao) => {
+  // adiado para não travar o cliente do Supabase dentro do callback
+  setTimeout(() => decidirTela(sessao), 0);
+});
+
+async function decidirTela(sessao) {
+  if (!sessao) { usuarioAtualId = null; estado.membro = null; desligarTempoReal(); audio.pause(); tocandoId = null; mostrarTela('login'); return; }
+  if (usuarioAtualId === sessao.user.id && estado.membro) return;
+  usuarioAtualId = sessao.user.id;
+  estado.usuario = sessao.user;
+  const email = (sessao.user.email || '').toLowerCase();
+  const { data, error } = await sb.from('membros').select('*').eq('email', email).maybeSingle();
+  if (error || !data) { $('#restrito-email').textContent = email; mostrarTela('restrito'); return; }
+  estado.membro = data;
+  montarTopo();
+  mostrarTela('app');
+  await sb.rpc('registrar_acesso', { foto: (sessao.user.user_metadata || {}).avatar_url || null });
+  carregarTudo();
+  ligarTempoReal();
+}
+
+// ---------------------------------------------------------------- TEMPO REAL
+// Quando alguém publica, edita ou apaga algo, todos os celulares com o app aberto atualizam sozinhos.
+let canal = null, esperaRecarga = null;
+function ligarTempoReal() {
+  if (canal) return;
+  const recarregar = () => { clearTimeout(esperaRecarga); esperaRecarga = setTimeout(carregarTudo, 400); };
+  canal = sb.channel('vivendo-o-novo')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'avisos' }, recarregar)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'musicas' }, recarregar)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'sugestoes' }, recarregar)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'membros' }, recarregar)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'acessos' }, recarregar)
+    .subscribe();
+  // Presença: quem está com o app aberto agora
+  const email = (estado.usuario.email || '').toLowerCase();
+  presenca = sb.channel('presenca', { config: { presence: { key: email } } })
+    .on('presence', { event: 'sync' }, () => { estado.online = new Set(Object.keys(presenca.presenceState())); renderEquipe(); })
+    .subscribe(status => { if (status === 'SUBSCRIBED') presenca.track({ desde: Date.now() }); });
+}
+let presenca = null;
+function desligarTempoReal() {
+  if (canal) { sb.removeChannel(canal); canal = null; }
+  if (presenca) { sb.removeChannel(presenca); presenca = null; }
+}
+
+function montarTopo() {
+  const meta = estado.usuario.user_metadata || {};
+  const nome = estado.membro.nome || meta.full_name || estado.membro.email;
+  $('#saudacao').textContent = `Olá, ${nome}${ehAdmin() ? ' · administrador(a)' : ''}`;
+  $('#avatar').innerHTML = meta.avatar_url ? `<img src="${esc(meta.avatar_url)}" alt="" referrerpolicy="no-referrer">` : esc(nome[0] || '?');
+  $('#fab').classList.toggle('visivel', ehAdmin());
+}
+
+// ---------------------------------------------------------------- DADOS
+async function carregarTudo() {
+  const [m, a, mu, sg, ac] = await Promise.all([
+    sb.from('membros').select('email,nome,papel,foto_url'),
+    sb.from('avisos').select('*').order('fixado', { ascending: false }).order('criado_em', { ascending: false }),
+    sb.from('musicas').select('*').order('nome', { ascending: true }),
+    sb.from('sugestoes').select('*').order('fixada', { ascending: false }).order('criado_em', { ascending: false }),
+    // Horários de acesso: só administradores conseguem ler (regra no banco)
+    ehAdmin() ? sb.from('acessos').select('*') : Promise.resolve({ data: [] })
+  ]);
+  const acessos = Object.fromEntries((ac.data || []).map(x => [x.email, x]));
+  if (m.data) {
+    estado.equipe = m.data.map(x => ({ ...x, ...(acessos[x.email] || {}) }));
+    estado.membros = Object.fromEntries(m.data.map(x => [x.email, x.nome]));
+  }
+  estado.sugestoes = sg.data || [];
+  if (a.error || mu.error) toast('Erro ao carregar dados. Tente recarregar a página.');
+  estado.avisos = a.data || [];
+  estado.musicas = mu.data || [];
+  renderAvisos(); renderMusicas(); renderComunidade();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && estado.membro) carregarTudo(); });
+
+async function urlAssinada(bucket, caminho) {
+  const chave = bucket + '/' + caminho;
+  const c = urlCache[chave];
+  if (c && c.expira > Date.now()) return c.url;
+  const { data, error } = await sb.storage.from(bucket).createSignedUrl(caminho, 3600);
+  if (error) { toast('Não foi possível abrir o arquivo.'); return null; }
+  urlCache[chave] = { url: data.signedUrl, expira: Date.now() + 50 * 60 * 1000 };
+  return data.signedUrl;
+}
+
+// ---------------------------------------------------------------- AVISOS
+function renderAvisos() {
+  const el = $('#lista-avisos');
+  $('#cont-avisos').textContent = estado.avisos.length ? `${estado.avisos.length} aviso(s)` : '';
+  if (!estado.avisos.length) {
+    el.innerHTML = `<div class="vazio"><div class="grande">📢</div>Nenhum aviso ainda.${ehAdmin() ? '<br>Toque no <b>+</b> para publicar o primeiro.' : ''}</div>`;
+    return;
+  }
+  el.innerHTML = estado.avisos.map(a => `
+    <article class="card ${a.fixado ? 'fixado' : ''}">
+      <div class="aviso-meta">
+        ${a.fixado ? '<span class="pino">📌 Fixado</span>' : ''}
+        <span>${fmtData(a.criado_em)}</span>
+        ${a.autor_email ? `<span>· ${esc(estado.membros[a.autor_email] || a.autor_email)}</span>` : ''}
+      </div>
+      <h3>${esc(a.titulo)}</h3>
+      ${a.conteudo ? `<div class="corpo">${esc(a.conteudo)}</div>` : ''}
+      ${ehAdmin() ? `<div class="acoes">
+          <button class="btn-mini" data-fixar="${a.id}">${a.fixado ? 'Desafixar' : '📌 Fixar'}</button>
+          <button class="btn-mini" data-editar-aviso="${a.id}">Editar</button>
+          <button class="btn-mini perigo" data-apagar-aviso="${a.id}">Apagar</button>
+        </div>` : ''}
+    </article>`).join('');
+}
+
+$('#lista-avisos').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.fixar) {
+    const a = estado.avisos.find(x => x.id === b.dataset.fixar);
+    const { error } = await sb.from('avisos').update({ fixado: !a.fixado }).eq('id', a.id);
+    if (error) return toast('Erro: ' + error.message);
+    carregarTudo();
+  } else if (b.dataset.editarAviso) {
+    formAviso(estado.avisos.find(x => x.id === b.dataset.editarAviso));
+  } else if (b.dataset.apagarAviso) {
+    if (!confirm('Apagar este aviso? Não dá para desfazer.')) return;
+    const { error } = await sb.from('avisos').delete().eq('id', b.dataset.apagarAviso);
+    if (error) return toast('Erro: ' + error.message);
+    toast('Aviso apagado'); carregarTudo();
+  }
+});
+
+function formAviso(aviso) {
+  abrirModal(`
+    <h2>${aviso ? 'Editar aviso' : 'Novo aviso'}</h2>
+    <form id="f-aviso">
+      <div class="campo"><label>Título *</label><input type="text" name="titulo" required maxlength="140" value="${esc(aviso?.titulo)}"></div>
+      <div class="campo"><label>Mensagem</label><textarea name="conteudo">${esc(aviso?.conteudo)}</textarea></div>
+      <div class="campo"><label class="check"><input type="checkbox" name="fixado" ${aviso?.fixado ? 'checked' : ''}> 📌 Fixar no topo</label></div>
+      <div class="rodape-form"><button type="button" class="btn sec" data-fechar>Cancelar</button><button class="btn prim" type="submit">${aviso ? 'Atualizar' : 'Publicar'}</button></div>
+    </form>`);
+  $('#f-aviso').onsubmit = async ev => {
+    ev.preventDefault();
+    const f = new FormData(ev.target);
+    const dados = { titulo: f.get('titulo').trim(), conteudo: f.get('conteudo').trim() || null, fixado: !!f.get('fixado') };
+    const botao = ev.target.querySelector('[type=submit]'); botao.disabled = true; botao.textContent = aviso ? 'Atualizando…' : 'Publicando…';
+    const { error } = aviso
+      ? await sb.from('avisos').update(dados).eq('id', aviso.id)
+      : await sb.from('avisos').insert(dados);
+    botao.disabled = false; botao.textContent = aviso ? 'Atualizar' : 'Publicar';
+    if (error) return toast('Não foi possível salvar: ' + error.message, 7000);
+    fecharModal(); toast(aviso ? 'Aviso atualizado ✓' : 'Aviso publicado ✓'); carregarTudo();
+  };
+}
+
+// ---------------------------------------------------------------- MÚSICAS
+function renderMusicas() {
+  const el = $('#lista-musicas');
+  const q = estado.busca.trim();
+  const termos = normalizar(q).split(/\s+/).filter(Boolean);
+  // Todas as palavras digitadas precisam aparecer em algum lugar: nome, voz principal, tom ou observações (sem ligar para acentos)
+  const lista = estado.musicas.filter(m => {
+    if (!termos.length) return true;
+    const texto = normalizar([m.nome, m.cantor, m.tom, m.observacoes].join(' '));
+    return termos.every(t => texto.includes(t));
+  });
+  renderAtalhos();
+  $('#cont-musicas').textContent = estado.musicas.length ? `${estado.musicas.length} música(s)` : '';
+  if (!estado.musicas.length) {
+    el.innerHTML = `<div class="vazio"><div class="grande">🎵</div>Nenhuma música cadastrada.${ehAdmin() ? '<br>Toque no <b>+</b> para adicionar.' : ''}</div>`;
+    return;
+  }
+  $('#cont-musicas').textContent = termos.length ? `${lista.length} de ${estado.musicas.length}` : $('#cont-musicas').textContent;
+  if (!lista.length) { el.innerHTML = `<div class="vazio">Nenhuma música encontrada para “${esc(q)}”.<br><small>Dica: escreva nas <b>Observações</b> da música palavras como “animada” ou “Santa Ceia”.</small></div>`; return; }
+  el.innerHTML = lista.map(m => `
+    <article class="card ${estado.abertas.has(m.id) ? 'aberto' : ''}" data-id="${m.id}">
+      <div class="musica-topo" data-abrir="${m.id}">
+        <div class="tom">${esc(m.tom || '—')}</div>
+        <div class="info">
+          <h3>${esc(m.nome)}</h3>
+          ${m.cantor ? `<div class="artista">🎤 Voz principal: ${esc(m.cantor)}</div>` : ''}
+          <div class="icones">${m.audio_path ? '<span>🎧 áudio</span>' : ''}${m.pdf_path ? '<span>📄 cifra</span>' : ''}${linkSeguro(m.youtube_url) ? '<span>▶️ YouTube</span>' : ''}</div>
+        </div>
+        <svg class="seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="detalhe" id="det-${m.id}"></div>
+    </article>`).join('');
+  estado.abertas.forEach(id => { if (lista.some(m => m.id === id)) preencherDetalhe(id); });
+}
+
+async function preencherDetalhe(id) {
+  const m = estado.musicas.find(x => x.id === id); if (!m) return;
+  const det = $('#det-' + id); if (!det) return;
+  const yt = linkSeguro(m.youtube_url);
+  det.innerHTML = `
+    ${m.audio_path ? htmlPlayer(id) : ''}
+    ${m.pdf_path || yt ? `<div class="botoes-musica">
+      ${m.pdf_path ? `<button class="btn-acao" data-pdf="${id}">📄 Cifra / letra</button>` : ''}
+      ${yt ? `<a class="btn-acao sec" href="${esc(yt)}" target="_blank" rel="noopener">▶️ YouTube</a>` : ''}
+    </div>` : ''}
+    ${m.observacoes ? `<div class="obs"><b>📝 Observações</b>${esc(m.observacoes)}</div>` : ''}
+    ${!m.audio_path && !m.pdf_path && !yt && !m.observacoes ? '<div class="obs">Sem arquivos ainda.</div>' : ''}
+    ${ehAdmin() ? `<div class="acoes">
+        <button class="btn-mini" data-editar-musica="${id}">Editar</button>
+        <button class="btn-mini perigo" data-apagar-musica="${id}">Apagar</button>
+      </div>` : ''}`;
+  atualizarPlayer();
+}
+
+// ---------------------------------------------------------------- PLAYER
+// Um único player para o app todo: a música continua tocando mesmo quando a lista se atualiza.
+const audio = new Audio();
+audio.preload = 'metadata';
+let tocandoId = null, carregandoId = null;
+const fmtTempo = s => !isFinite(s) ? '0:00' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+const ICONE = {
+  play:  '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>',
+  load:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>',
+  voltar:  '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16a9 9 0 1 0 3-6.7"/><path d="M10 4v5.5H4.5"/></svg>',
+  avancar: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M25 16a9 9 0 1 1-3-6.7"/><path d="M22 4v5.5h5.5"/></svg>'
+};
+
+function htmlPlayer(id) {
+  return `<div class="player" id="pl-${id}">
+      <input type="range" min="0" max="100" step="0.1" value="0" data-seek="${id}" aria-label="Posição da música">
+      <div class="tempos"><span class="t-atual">0:00</span><span class="t-total">--:--</span></div>
+      <div class="controles">
+        <button class="pular" data-pular="${id}" data-seg="-10" aria-label="Voltar 10 segundos">${ICONE.voltar}<span>10</span></button>
+        <button class="pp" data-play="${id}" aria-label="Tocar">${ICONE.play}</button>
+        <button class="pular" data-pular="${id}" data-seg="10" aria-label="Avançar 10 segundos">${ICONE.avancar}<span>10</span></button>
+      </div>
+    </div>`;
+}
+
+function atualizarPlayer() {
+  document.querySelectorAll('.player').forEach(el => {
+    const id = el.id.slice(3), ativo = id === tocandoId;
+    el.classList.toggle('carregando', id === carregandoId);
+    el.querySelector('.pp').innerHTML = id === carregandoId ? ICONE.load : (ativo && !audio.paused ? ICONE.pause : ICONE.play);
+    el.querySelector('.pp').setAttribute('aria-label', ativo && !audio.paused ? 'Pausar' : 'Tocar');
+    const r = el.querySelector('input[type=range]');
+    if (ativo && isFinite(audio.duration)) {
+      if (!r._arrastando) r.value = (audio.currentTime / audio.duration) * 100;
+      el.querySelector('.t-atual').textContent = fmtTempo(audio.currentTime);
+      el.querySelector('.t-total').textContent = fmtTempo(audio.duration);
+    } else if (!ativo) { r.value = 0; el.querySelector('.t-atual').textContent = '0:00'; }
+  });
+}
+['timeupdate', 'play', 'pause', 'ended', 'loadedmetadata'].forEach(ev => audio.addEventListener(ev, atualizarPlayer));
+audio.addEventListener('playing', () => { carregandoId = null; atualizarPlayer(); });
+
+async function tocar(id) {
+  if (tocandoId === id) { audio.paused ? audio.play() : audio.pause(); return; }
+  const m = estado.musicas.find(x => x.id === id); if (!m?.audio_path) return;
+  audio.pause(); tocandoId = id; carregandoId = id; atualizarPlayer();
+  const url = await urlAssinada('audios', m.audio_path);
+  if (!url || tocandoId !== id) { carregandoId = null; atualizarPlayer(); return; }
+  audio.src = url;
+  try { await audio.play(); } catch (e) { carregandoId = null; atualizarPlayer(); toast('Toque no ▶ de novo para ouvir.'); }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-play],[data-pular]'); if (!b) return;
+  e.stopPropagation();
+  if (b.dataset.play) tocar(b.dataset.play);
+  else if (b.dataset.pular) {
+    if (b.dataset.pular !== tocandoId) return tocar(b.dataset.pular);
+    const alvo = audio.currentTime + Number(b.dataset.seg);
+    audio.currentTime = Math.min(Math.max(0, alvo), isFinite(audio.duration) ? audio.duration - 0.2 : alvo);
+    atualizarPlayer();
+  }
+}, true);
+document.addEventListener('input', e => {
+  const r = e.target.closest('[data-seek]'); if (!r || r.dataset.seek !== tocandoId || !isFinite(audio.duration)) return;
+  r._arrastando = true; audio.currentTime = (r.value / 100) * audio.duration;
+});
+document.addEventListener('change', e => { const r = e.target.closest('[data-seek]'); if (r) r._arrastando = false; });
+
+$('#busca').addEventListener('input', e => { estado.busca = e.target.value; renderMusicas(); });
+
+// ---------------------------------------------------------------- ATALHOS DE BUSCA
+const ATALHOS = ['Animada', 'Adoração', 'Santa Ceia', 'Jovens', 'Crianças', 'Senhoras', 'Varões', 'Louvor e Adoração'];
+const normalizar = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function renderAtalhos() {
+  const atual = normalizar(estado.busca.trim());
+  $('#atalhos').innerHTML = ATALHOS.map(a => `<button class="atalho ${normalizar(a) === atual ? 'ativo' : ''}" data-atalho="${esc(a)}">${esc(a)}</button>`).join('');
+}
+$('#atalhos').addEventListener('click', e => {
+  const b = e.target.closest('[data-atalho]'); if (!b) return;
+  const ativo = normalizar(b.dataset.atalho) === normalizar(estado.busca.trim());
+  estado.busca = ativo ? '' : b.dataset.atalho;
+  $('#busca').value = estado.busca;
+  renderMusicas();
+});
+
+$('#lista-musicas').addEventListener('click', async e => {
+  const t = e.target.closest('[data-abrir],[data-pdf],[data-editar-musica],[data-apagar-musica]'); if (!t) return;
+  if (t.dataset.abrir) {
+    const id = t.dataset.abrir;
+    estado.abertas.has(id) ? estado.abertas.delete(id) : estado.abertas.add(id);
+    renderMusicas();
+  } else if (t.dataset.pdf) {
+    const m = estado.musicas.find(x => x.id === t.dataset.pdf);
+    const janela = window.open('', '_blank');   // abre já, para o celular não bloquear
+    const url = await urlAssinada('pdfs', m.pdf_path);
+    if (url && janela) janela.location = url; else if (url) location.href = url; else if (janela) janela.close();
+  } else if (t.dataset.editarMusica) {
+    formMusica(estado.musicas.find(x => x.id === t.dataset.editarMusica));
+  } else if (t.dataset.apagarMusica) {
+    const m = estado.musicas.find(x => x.id === t.dataset.apagarMusica);
+    if (!confirm(`Apagar "${m.nome}" e seus arquivos? Não dá para desfazer.`)) return;
+    const { error } = await sb.from('musicas').delete().eq('id', m.id);
+    if (error) return toast('Erro: ' + error.message);
+    if (m.audio_path) await sb.storage.from('audios').remove([m.audio_path]);
+    if (m.pdf_path) await sb.storage.from('pdfs').remove([m.pdf_path]);
+    estado.abertas.delete(m.id); toast('Música apagada'); carregarTudo();
+  }
+});
+
+function nomeArquivo(caminho) { return (caminho || '').split('/').pop(); }
+function limparNome(nome) {
+  return nome.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/-+/g, '-').slice(-80);
+}
+const TIPOS_AUDIO = { mp3:'audio/mpeg', mpeg:'audio/mpeg', mpga:'audio/mpeg', m4a:'audio/mp4', m4b:'audio/mp4', mp4:'audio/mp4',
+                      aac:'audio/aac', wav:'audio/wav', ogg:'audio/ogg', oga:'audio/ogg', opus:'audio/ogg', webm:'audio/webm', weba:'audio/webm',
+                      flac:'audio/flac', amr:'audio/amr', '3gp':'audio/3gpp', '3ga':'audio/3gpp', wma:'audio/x-ms-wma',
+                      aif:'audio/aiff', aiff:'audio/aiff', caf:'audio/x-caf' };
+const mb = bytes => (bytes / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB';
+function extensao(nome) { const p = (nome || '').toLowerCase().split('.'); return p.length > 1 ? p.pop() : ''; }
+// Descobre o tipo do áudio pelo próprio arquivo ou, se o celular não informar, pela extensão do nome
+function tipoAudio(arquivo) {
+  if ((arquivo.type || '').startsWith('audio/')) return arquivo.type;
+  if (arquivo.type === 'video/mp4' || arquivo.type === 'video/3gpp' || arquivo.type === 'video/webm') return arquivo.type.replace('video/', 'audio/');
+  return TIPOS_AUDIO[extensao(arquivo.name)] || null;
+}
+async function enviarArquivo(bucket, arquivo) {
+  const caminho = `${crypto.randomUUID()}/${limparNome(arquivo.name)}`;
+  const contentType = bucket === 'audios' ? tipoAudio(arquivo) : 'application/pdf';
+  // O WhatsApp salva áudios como .mp4 marcados como "vídeo". Reembalamos o arquivo com o tipo de áudio correto.
+  const corpo = new File([arquivo], arquivo.name, { type: contentType });
+  const { error } = await sb.storage.from(bucket).upload(caminho, corpo, { contentType, upsert: false });
+  if (error) throw new Error(error.message);
+  return caminho;
+}
+
+function formMusica(m) {
+  abrirModal(`
+    <h2>${m ? 'Editar música' : 'Nova música'}</h2>
+    <form id="f-musica">
+      <div class="campo"><label>Nome da música *</label><input type="text" name="nome" required maxlength="140" value="${esc(m?.nome)}"></div>
+      <div class="linha">
+        <div class="campo"><label>🎤 Voz principal</label><input type="text" name="cantor" maxlength="120" list="lista-cantores" placeholder="Escolha ou digite" autocomplete="off" value="${esc(m?.cantor)}">
+          <datalist id="lista-cantores">${[...new Set(Object.values(estado.membros).filter(Boolean))].sort().map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
+        <div class="campo" style="max-width:110px"><label>Tom</label><input type="text" name="tom" maxlength="8" placeholder="Ex.: G" value="${esc(m?.tom)}"></div>
+      </div>
+      <div class="campo">
+        <label>Áudio (MP3, M4A…)</label>
+        ${m?.audio_path ? `<div class="arquivo-atual">🎧 ${esc(nomeArquivo(m.audio_path))}<label class="check"><input type="checkbox" name="remover_audio"> remover</label></div>` : ''}
+        <input type="file" name="audio">
+        <div class="dica">MP3, M4A, WAV, OGG ou áudio do WhatsApp (OPUS), até 50 MB. ${m?.audio_path ? 'Escolher um novo arquivo substitui o atual.' : ''}</div>
+      </div>
+      <div class="campo">
+        <label>Cifra / letra (PDF)</label>
+        ${m?.pdf_path ? `<div class="arquivo-atual">📄 ${esc(nomeArquivo(m.pdf_path))}<label class="check"><input type="checkbox" name="remover_pdf"> remover</label></div>` : ''}
+        <input type="file" name="pdf" accept=".pdf,application/pdf">
+        <div class="dica">Até 20 MB.</div>
+      </div>
+      <div class="campo"><label>Link do YouTube (opcional)</label><input type="url" name="youtube_url" placeholder="https://youtube.com/…" value="${esc(m?.youtube_url)}"></div>
+      <div class="campo"><label>Observações</label><textarea name="observacoes" style="min-height:70px" placeholder="Ex.: animada, Santa Ceia, culto de jovens. Entrada só com teclado, repetir refrão 2x">${esc(m?.observacoes)}</textarea>
+        <div class="dica">💡 Escreva aqui o estilo e a ocasião (animada, adoração, Santa Ceia, jovens, crianças…). A busca encontra a música por essas palavras.</div></div>
+      <div class="rodape-form"><button type="button" class="btn sec" data-fechar>Cancelar</button><button class="btn prim" type="submit">${m ? 'Atualizar' : 'Salvar'}</button></div>
+    </form>`);
+
+  $('#f-musica').onsubmit = async ev => {
+    ev.preventDefault();
+    const f = new FormData(ev.target);
+    const audio = f.get('audio'), pdf = f.get('pdf');
+    const temAudio = audio && audio.size > 0, temPdf = pdf && pdf.size > 0;
+    if (temAudio && audio.size > LIMITE_AUDIO) return toast(`O áudio tem ${mb(audio.size)} e o limite é 50 MB. Tente um MP3 menor.`, 6000);
+    if (temPdf && pdf.size > LIMITE_PDF) return toast(`O PDF tem ${mb(pdf.size)} e o limite é 20 MB.`, 6000);
+    if (temAudio && !tipoAudio(audio)) return toast(`"${audio.name}" não foi reconhecido como áudio. Use MP3, M4A, WAV, OGG ou OPUS.`, 6000);
+    if (temPdf && extensao(pdf.name) !== 'pdf' && pdf.type !== 'application/pdf') return toast(`"${pdf.name}" não é um PDF.`, 6000);
+
+    const botao = ev.target.querySelector('[type=submit]'); botao.disabled = true;
+    const antigos = [];
+    const dados = {
+      nome: f.get('nome').trim(), cantor: f.get('cantor').trim() || null, tom: f.get('tom').trim() || null,
+      youtube_url: f.get('youtube_url').trim() || null, observacoes: f.get('observacoes').trim() || null,
+      atualizado_em: new Date().toISOString()
+    };
+    try {
+      if (temAudio) { botao.textContent = `Enviando áudio (${mb(audio.size)})…`; dados.audio_path = await enviarArquivo('audios', audio); if (m?.audio_path) antigos.push(['audios', m.audio_path]); }
+      else if (f.get('remover_audio')) { dados.audio_path = null; antigos.push(['audios', m.audio_path]); }
+      if (temPdf) { botao.textContent = 'Enviando PDF…'; dados.pdf_path = await enviarArquivo('pdfs', pdf); if (m?.pdf_path) antigos.push(['pdfs', m.pdf_path]); }
+      else if (f.get('remover_pdf')) { dados.pdf_path = null; antigos.push(['pdfs', m.pdf_path]); }
+
+      botao.textContent = 'Salvando…';
+      const { error } = m ? await sb.from('musicas').update(dados).eq('id', m.id) : await sb.from('musicas').insert(dados);
+      if (error) throw new Error(error.message);
+      for (const [b, c] of antigos) await sb.storage.from(b).remove([c]);
+      if (m && tocandoId === m.id && antigos.some(([b]) => b === 'audios')) { audio.pause(); tocandoId = null; }
+      fecharModal(); toast(m ? 'Música atualizada ✓' : 'Música adicionada ✓'); carregarTudo();
+    } catch (err) {
+      console.error(err);
+      toast('Não foi possível salvar: ' + err.message, 7000);
+      botao.disabled = false; botao.textContent = m ? 'Atualizar' : 'Salvar';
+    }
+  };
+}
+
+// ---------------------------------------------------------------- COMUNIDADE
+function tempoRelativo(d) {
+  const seg = (Date.now() - new Date(d)) / 1000;
+  if (seg < 60) return 'agora mesmo';
+  if (seg < 3600) return `há ${Math.floor(seg / 60)} min`;
+  if (seg < 86400) return `há ${Math.floor(seg / 3600)} h`;
+  if (seg < 172800) return 'ontem';
+  if (seg < 604800) return `há ${Math.floor(seg / 86400)} dias`;
+  return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' }).format(new Date(d));
+}
+function renderComunidade() { renderEquipe(); renderSugestoes(); }
+
+function renderEquipe() {
+  const el = $('#lista-equipe'); if (!el) return;
+  const admin = ehAdmin();
+  // Status de acesso (online / visto / não entrou) aparece só para administradores
+  const ordem = p => !admin ? 0 : estado.online.has(p.email) ? 0 : p.ultimo_acesso ? 1 : 2;
+  const lista = [...estado.equipe].sort((a, b) => ordem(a) - ordem(b) || (a.papel === 'admin' ? -1 : 0) - (b.papel === 'admin' ? -1 : 0) || (a.nome || '').localeCompare(b.nome || ''));
+  const entraram = estado.equipe.filter(p => p.primeiro_acesso).length;
+  $('#cont-equipe').textContent = admin ? `${entraram} de ${estado.equipe.length} já entraram` : `${estado.equipe.length} integrantes`;
+  el.innerHTML = lista.map(p => {
+    const on = admin && estado.online.has(p.email), nunca = admin && !p.ultimo_acesso;
+    const quando = !admin ? (p.papel === 'admin' ? 'Administrador(a)' : 'Integrante')
+      : on ? '🟢 no app agora' : nunca ? 'Ainda não entrou' : `Visto ${tempoRelativo(p.ultimo_acesso)}`;
+    const foto = p.foto_url ? `<img src="${esc(p.foto_url)}" alt="" referrerpolicy="no-referrer">` : esc((p.nome || p.email)[0].toUpperCase());
+    return `<div class="pessoa ${on ? 'online' : ''} ${nunca ? 'nunca' : ''}">
+        <div class="foto">${foto}<i></i></div>
+        <div style="min-width:0"><div class="nome">${esc(p.nome || p.email)}</div><div class="quando">${quando}</div></div>
+        ${p.papel === 'admin' ? '<span class="selo">Admin</span>' : '<span></span>'}
+      </div>`;
+  }).join('');
+}
+
+const STATUS = { nova: '🆕 Nova', analise: '🔎 Em análise', feita: '✅ Feita' };
+function renderSugestoes() {
+  const el = $('#lista-sugestoes'); if (!el) return;
+  const eu = (estado.usuario?.email || '').toLowerCase();
+  const abertas = estado.sugestoes.filter(x => x.status !== 'feita').length;
+  $('#cont-sugestoes').textContent = estado.sugestoes.length ? `${abertas} em aberto` : '';
+  if (!estado.sugestoes.length) { el.innerHTML = '<div class="vazio" style="padding:20px">Nenhuma sugestão ainda. Seja o primeiro! 💡</div>'; return; }
+  el.innerHTML = estado.sugestoes.map(x => `
+    <article class="card sugestao ${x.fixada ? 'fixado' : ''} ${x.status === 'feita' ? 'feita' : ''}">
+      <div class="topo-sug">
+        ${x.fixada ? '<span class="pino">📌 Fixada</span>' : ''}
+        <span class="status ${x.status}">${STATUS[x.status]}</span>
+        <span>${esc(estado.membros[x.autor_email] || x.autor_email)} · ${tempoRelativo(x.criado_em)}</span>
+      </div>
+      <div class="corpo">${esc(x.texto)}</div>
+      ${ehAdmin() ? `<div class="acoes">
+          <button class="btn-mini" data-sug-status="${x.id}">${x.status === 'nova' ? '🔎 Analisar' : x.status === 'analise' ? '✅ Feita' : '↩️ Reabrir'}</button>
+          <button class="btn-mini" data-sug-fixar="${x.id}">${x.fixada ? 'Desafixar' : '📌 Fixar'}</button>
+          <button class="btn-mini perigo" data-sug-apagar="${x.id}">Apagar</button>
+        </div>` : x.autor_email === eu ? `<div class="acoes"><button class="btn-mini perigo" data-sug-apagar="${x.id}">Apagar minha sugestão</button></div>` : ''}
+    </article>`).join('');
+}
+
+$('#f-sugestao').onsubmit = async ev => {
+  ev.preventDefault();
+  const campo = ev.target.texto, texto = campo.value.trim();
+  if (texto.length < 3) return toast('Escreva um pouquinho mais 🙂');
+  const botao = ev.target.querySelector('[type=submit]'); botao.disabled = true; botao.textContent = 'Enviando…';
+  const { error } = await sb.from('sugestoes').insert({ texto });
+  botao.disabled = false; botao.textContent = 'Enviar';
+  if (error) return toast('Não foi possível enviar: ' + error.message, 6000);
+  campo.value = ''; toast('Sugestão enviada! Obrigado 🙏'); carregarTudo();
+};
+
+$('#lista-sugestoes').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.dataset.sugStatus || b.dataset.sugFixar || b.dataset.sugApagar;
+  const x = estado.sugestoes.find(s => s.id === id); if (!x) return;
+  let r;
+  if (b.dataset.sugStatus) {
+    const prox = { nova: 'analise', analise: 'feita', feita: 'nova' }[x.status];
+    r = await sb.from('sugestoes').update({ status: prox }).eq('id', id);
+  } else if (b.dataset.sugFixar) {
+    r = await sb.from('sugestoes').update({ fixada: !x.fixada }).eq('id', id);
+  } else {
+    if (!confirm('Apagar esta sugestão?')) return;
+    r = await sb.from('sugestoes').delete().eq('id', id);
+  }
+  if (r.error) return toast('Erro: ' + r.error.message, 6000);
+  carregarTudo();
+});
+
+// ---------------------------------------------------------------- MODAL / ABAS
+function abrirModal(html) { $('#modal-conteudo').innerHTML = html; $('#modal').showModal(); }
+function fecharModal() { $('#modal').close(); }
+$('#modal').addEventListener('click', e => { if (e.target.matches('[data-fechar]')) fecharModal(); });
+
+document.querySelectorAll('nav.abas button').forEach(b => b.onclick = () => {
+  estado.aba = b.dataset.aba;
+  document.querySelectorAll('nav.abas button').forEach(x => x.classList.toggle('ativa', x === b));
+  ['avisos', 'musicas', 'comunidade'].forEach(a => $('#aba-' + a).style.display = estado.aba === a ? '' : 'none');
+  $('#fab').classList.toggle('visivel', ehAdmin() && estado.aba !== 'comunidade');
+  window.scrollTo(0, 0);
+});
+$('#fab').onclick = () => estado.aba === 'avisos' ? formAviso() : formMusica();
+
+// ---------------------------------------------------------------- APP INSTALÁVEL (PWA)
+let pedidoInstalar = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; $('#btn-instalar').style.display = ''; });
+$('#btn-instalar').onclick = async () => { if (!pedidoInstalar) return; pedidoInstalar.prompt(); await pedidoInstalar.userChoice; pedidoInstalar = null; $('#btn-instalar').style.display = 'none'; };
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
