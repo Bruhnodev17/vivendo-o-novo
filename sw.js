@@ -1,6 +1,6 @@
 // Service worker simples: guarda a "casca" do app para abrir rápido.
 // Dados e arquivos (Supabase) sempre vêm da internet.
-const CACHE = 'vivendo-o-novo-v15';
+const CACHE = 'vivendo-o-novo-v17';
 const CASCA = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './logo.png', './logo-simbolo.png'];
 
 self.addEventListener('install', e => {

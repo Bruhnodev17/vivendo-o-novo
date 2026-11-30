@@ -54,6 +54,7 @@
   header.topo .marca{font-weight:800;font-size:18px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   header.topo .marca small{display:block;font-weight:500;font-size:12px;opacity:.75;overflow:hidden;text-overflow:ellipsis}
   header.topo .marca-logo,header.topo .avatar,header.topo .btn-topo{flex:none}
+  @media (max-width:430px){ .txt-instalar{display:none} #btn-instalar{padding:7px 9px} }
   .marca-logo{width:40px;height:40px;border-radius:12px;background:var(--fundo);padding:3px;display:flex;align-items:center;justify-content:center}
   .marca-logo img{width:100%;height:100%;object-fit:contain}
   header.topo{border-bottom:3px solid var(--dourado)}
@@ -188,10 +189,34 @@
   .btn.sec{background:#f3ece0;color:var(--texto)}
   .arquivo-atual{font-size:13px;background:#f7f0e3;border-radius:8px;padding:6px 10px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;align-items:center}
 
+  .instalar{text-align:center}
+  .instalar .icone-app{width:84px;height:84px;border-radius:22px;background:var(--fundo);border:1px solid var(--borda);margin:4px auto 12px;
+                       display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(61,35,20,.12)}
+  .instalar .icone-app img{width:70px}
+  .instalar h2{margin:0 0 6px}
+  .instalar p.intro{margin:0 0 16px;color:var(--suave);line-height:1.45}
+  .passos{list-style:none;margin:0 0 18px;padding:0;text-align:left;display:grid;gap:10px}
+  .passos li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;background:#faf3e6;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.35}
+  .passos li b.n{width:30px;height:30px;border-radius:50%;background:var(--roxo);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .passos svg{width:20px;height:20px;vertical-align:-4px;color:#0a7aff}
+  .instalar .dica-extra{font-size:13px;color:var(--suave);margin:-6px 0 16px;line-height:1.4}
+  .instalar .btn{width:100%;margin-bottom:8px;min-height:48px;font-size:16px}
   .toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--marinho);color:#fff;
          padding:11px 18px;border-radius:12px;font-size:14px;z-index:100;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
   .toast.on{opacity:1}
-  dialog .toast{position:fixed;bottom:24px}
+  dialog .instalar{text-align:center}
+  .instalar .icone-app{width:84px;height:84px;border-radius:22px;background:var(--fundo);border:1px solid var(--borda);margin:4px auto 12px;
+                       display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(61,35,20,.12)}
+  .instalar .icone-app img{width:70px}
+  .instalar h2{margin:0 0 6px}
+  .instalar p.intro{margin:0 0 16px;color:var(--suave);line-height:1.45}
+  .passos{list-style:none;margin:0 0 18px;padding:0;text-align:left;display:grid;gap:10px}
+  .passos li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;background:#faf3e6;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.35}
+  .passos li b.n{width:30px;height:30px;border-radius:50%;background:var(--roxo);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .passos svg{width:20px;height:20px;vertical-align:-4px;color:#0a7aff}
+  .instalar .dica-extra{font-size:13px;color:var(--suave);margin:-6px 0 16px;line-height:1.4}
+  .instalar .btn{width:100%;margin-bottom:8px;min-height:48px;font-size:16px}
+  .toast{position:fixed;bottom:24px}
   .carregando{text-align:center;color:var(--suave);padding:30px}
 </style>
 </head>
@@ -230,7 +255,7 @@
   <header class="topo">
     <div class="marca-logo"><img src="logo-simbolo.png" alt=""></div>
     <div class="marca">Vivendo o Novo<small id="saudacao"></small></div>
-    <button class="btn-topo" id="btn-instalar" style="display:none">Instalar</button>
+    <button class="btn-topo" id="btn-instalar" style="display:none" aria-label="Instalar o app">📲<span class="txt-instalar"> Instalar</span></button>
     <div class="avatar" id="avatar"></div>
     <button class="btn-topo" id="btn-sair">Sair</button>
   </header>
@@ -337,6 +362,7 @@ async function decidirTela(sessao) {
   await sb.rpc('registrar_acesso', { foto: (sessao.user.user_metadata || {}).avatar_url || null });
   carregarTudo();
   ligarTempoReal();
+  oferecerInstalacao();
 }
 
 // ---------------------------------------------------------------- TEMPO REAL
@@ -827,9 +853,72 @@ document.querySelectorAll('nav.abas button').forEach(b => b.onclick = () => {
 $('#fab').onclick = () => estado.aba === 'avisos' ? formAviso() : formMusica();
 
 // ---------------------------------------------------------------- APP INSTALÁVEL (PWA)
+// No primeiro acesso, oferece adicionar o app à tela inicial (Android: botão; iPhone: passo a passo).
 let pedidoInstalar = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; $('#btn-instalar').style.display = ''; });
-$('#btn-instalar').onclick = async () => { if (!pedidoInstalar) return; pedidoInstalar.prompt(); await pedidoInstalar.userChoice; pedidoInstalar = null; $('#btn-instalar').style.display = 'none'; };
+const ehStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ehAndroid = /android/i.test(navigator.userAgent);
+const ehNavegadorInterno = /FBAN|FBAV|Instagram|WhatsApp|Line\//i.test(navigator.userAgent);
+const lerFlag = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const gravarFlag = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const ICONE_COMPARTILHAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+
+function atualizarBotaoInstalar() {
+  $('#btn-instalar').style.display = !ehStandalone() && (pedidoInstalar || ehIOS || ehAndroid) ? '' : 'none';
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; atualizarBotaoInstalar(); });
+window.addEventListener('appinstalled', () => { pedidoInstalar = null; gravarFlag('vn-instalado', '1'); atualizarBotaoInstalar(); if ($('#modal').open) fecharModal(); toast('App instalado! Procure o ícone na tela inicial 🎉', 4000); });
+
+function mostrarInstalar() {
+  if (ehStandalone()) return;
+  let corpo;
+  if (pedidoInstalar) {
+    corpo = `<p class="intro">Tenha o <b>Vivendo o Novo</b> na tela inicial, com ícone próprio, igual aos outros aplicativos. Sem precisar abrir o navegador.</p>
+      <button class="btn prim" id="btn-instalar-agora">📲 Instalar agora</button>`;
+  } else if (ehIOS) {
+    corpo = `<p class="intro">Tenha o <b>Vivendo o Novo</b> na tela inicial do iPhone, com ícone próprio. São 3 toques:</p>
+      ${ehNavegadorInterno ? '<p class="dica-extra">⚠️ Você abriu pelo WhatsApp ou Instagram. Antes, toque em <b>⋯</b> e escolha <b>Abrir no Safari</b>.</p>' : ''}
+      <ol class="passos">
+        <li><b class="n">1</b><span>Toque em <b>Compartilhar</b> ${ICONE_COMPARTILHAR} na barra do navegador (embaixo no Safari, no topo no Chrome).</span></li>
+        <li><b class="n">2</b><span>Role a lista e toque em <b>Adicionar à Tela de Início</b> ➕</span></li>
+        <li><b class="n">3</b><span>Toque em <b>Adicionar</b>, no canto superior direito.</span></li>
+      </ol>`;
+  } else {
+    corpo = `<p class="intro">Tenha o <b>Vivendo o Novo</b> na tela inicial, com ícone próprio, igual aos outros aplicativos.</p>
+      <ol class="passos">
+        <li><b class="n">1</b><span>Toque no menu <b>⋮</b> do navegador (canto superior direito).</span></li>
+        <li><b class="n">2</b><span>Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</span></li>
+        <li><b class="n">3</b><span>Confirme em <b>Instalar</b> / <b>Adicionar</b>.</span></li>
+      </ol>`;
+  }
+  abrirModal(`<div class="instalar">
+      <div class="icone-app"><img src="logo-simbolo.png" alt=""></div>
+      <h2>Instale o app no seu celular</h2>
+      ${corpo}
+      <button class="btn sec" data-fechar>${pedidoInstalar ? 'Agora não' : 'Entendi'}</button>
+      <p class="dica-extra" style="margin:6px 0 0">Você também encontra o botão <b>📲 Instalar</b> no topo do app.</p>
+    </div>`);
+  const b = $('#btn-instalar-agora');
+  if (b) b.onclick = async () => {
+    if (!pedidoInstalar) return;
+    pedidoInstalar.prompt();
+    const { outcome } = await pedidoInstalar.userChoice;
+    pedidoInstalar = null; atualizarBotaoInstalar();
+    if (outcome !== 'accepted') fecharModal();
+  };
+}
+$('#btn-instalar').onclick = mostrarInstalar;
+
+// Chamado depois do login: oferece a instalação uma única vez (primeiro acesso)
+function oferecerInstalacao() {
+  atualizarBotaoInstalar();
+  if (ehStandalone() || lerFlag('vn-instalar-oferecido')) return;
+  setTimeout(() => {
+    if (ehStandalone() || $('#modal').open || !estado.membro) return;
+    gravarFlag('vn-instalar-oferecido', '1');
+    mostrarInstalar();
+  }, 2500);
+}
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>

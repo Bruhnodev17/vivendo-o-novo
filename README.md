@@ -48,7 +48,7 @@ No app, cada integrante entra com a própria conta Google e encontra tudo organi
 | 👥 | **Comunidade** | Lista da equipe com quem é administrador(a) e quem é integrante. |
 | 💡 | **Sugestões de melhoria** | Qualquer integrante manda ideias por um formulário. Elas ficam num mural com o andamento (🆕 Nova → 🔎 Em análise → ✅ Feita). Cada um pode apagar a própria sugestão. |
 | ⚡ | **Tempo real** | Quando alguém publica, edita ou manda uma sugestão, todos os celulares com o app aberto atualizam sozinhos. |
-| 📱 | **Instalável** | Pelo navegador, *Adicionar à tela inicial* cria um ícone igual ao de um app de loja, abrindo em tela cheia. |
+| 📱 | **Instalável** | No **primeiro acesso**, o app oferece a instalação: no Android, um botão **Instalar agora**; no iPhone, o passo a passo com os ícones do próprio sistema. Depois fica um botão **📲** no topo. O app ganha ícone na tela inicial e abre em tela cheia. |
 
 ### Para administradores
 
@@ -78,7 +78,8 @@ No app, cada integrante entra com a própria conta Google e encontra tudo organi
   </tr>
   <tr>
     <td align="center"><img src="docs/telas/5-nova-musica.png" width="200"><br><sub><b>Cadastro de música (admin)</b></sub></td>
-    <td></td><td></td>
+    <td align="center"><img src="docs/telas/8-instalar-iphone.png" width="200"><br><sub><b>Instalação no iPhone</b></sub></td>
+    <td align="center"><img src="docs/telas/9-instalar-android.png" width="200"><br><sub><b>Instalação no Android</b></sub></td>
   </tr>
 </table>
 
@@ -198,6 +199,7 @@ update public.membros set papel = 'admin' where email = 'pessoa@gmail.com';
 | 30/11/2026 | 🔎 Busca pelas observações e atalhos de categoria (Animada, Santa Ceia, Jovens…) |
 | 30/11/2026 | 👥 Aba **Comunidade** com sugestões de melhoria; status de acesso visível só para administradores |
 | 30/11/2026 | 🔒 Endereços do app e do servidor fora do repositório (variáveis de ambiente na Vercel) |
+| 30/11/2026 | 📲 Convite para instalar o app no primeiro acesso (Android e iPhone) |
 
 ---
 
