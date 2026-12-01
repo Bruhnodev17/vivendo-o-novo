@@ -5,7 +5,7 @@
 # Vivendo o Novo
 
 **App do Ministério de Louvor Vivendo o Novo**
-Avisos, músicas, cifras e áudios da equipe em um só lugar.
+Avisos, músicas, letras e áudios da equipe em um só lugar.
 
 🔒 *Uso restrito aos integrantes do ministério. O endereço do app é compartilhado só com a equipe.*
 
@@ -26,7 +26,7 @@ Avisos, músicas, cifras e áudios da equipe em um só lugar.
 
 O **Vivendo o Novo** nasceu para resolver o que o WhatsApp não resolve bem para uma equipe de louvor: avisos que se perdem no meio da conversa, áudios que somem e músicas espalhadas em vários lugares.
 
-No app, cada integrante entra com a própria conta Google e encontra tudo organizado: os **avisos** da equipe, o **repertório** com tom, voz principal, áudio para ensaiar e cifra em PDF, e a **comunidade**, onde todos podem mandar sugestões de melhoria. Os administradores publicam e editam, e todo mundo vê as mudanças **na hora**.
+No app, cada integrante entra com a própria conta Google e encontra tudo organizado: os **avisos** da equipe, o **repertório** com tom, voz principal, áudio para ensaiar e letra em PDF, e a **comunidade**, onde todos podem mandar sugestões de melhoria. Os administradores publicam e editam, e todo mundo vê as mudanças **na hora**.
 
 > "Cantai ao Senhor um cântico novo." — Salmos 96:1
 
@@ -40,9 +40,9 @@ No app, cada integrante entra com a própria conta Google e encontra tudo organi
 |---|---|---|
 | 🔐 | **Entrada com Google** | Só os e-mails cadastrados entram. Quem não está na lista vê uma tela de *acesso restrito*. |
 | 📢 | **Avisos** | Linha do tempo com os mais recentes no topo. Avisos importantes ficam **📌 fixados**. |
-| 🎵 | **Repertório** | Cada música mostra o **tom**, a **🎤 voz principal** (integrante que vai cantar) e o que ela tem: áudio, cifra e YouTube. |
+| 🎵 | **Repertório** | Cada música mostra o **tom**, a **🎤 voz principal** (integrante que vai cantar) e o que ela tem: áudio, letra e YouTube. |
 | 🎧 | **Player de ensaio** | Player próprio com **voltar 10s**, **avançar 10s** e barra para arrastar. A música continua tocando mesmo quando a lista se atualiza. |
-| 📄 | **Cifra / letra** | Abre o PDF da música com um toque. |
+| 📄 | **Letra** | Abre a letra da música em PDF com um toque. |
 | 🔎 | **Busca inteligente** | Procura por nome, voz principal, tom **e observações**, sem ligar para acentos. Dá para combinar palavras (ex.: `jovens animada`). |
 | 🏷️ | **Atalhos de categoria** | Animada, Adoração, Santa Ceia, Jovens, Crianças, Senhoras, Varões, Louvor e Adoração: um toque e a lista filtra. |
 | 👥 | **Comunidade** | Lista da equipe com quem é administrador(a) e quem é integrante. |
@@ -56,7 +56,7 @@ No app, cada integrante entra com a própria conta Google e encontra tudo organi
 |---|---|---|
 | ➕ | **Publicar avisos** | Criar, editar, fixar no topo e apagar. |
 | 🎼 | **Gerenciar músicas** | Cadastrar nome, tom, voz principal, link do YouTube e observações (estilo e ocasião). |
-| ⬆️ | **Enviar arquivos** | Áudio (MP3, M4A, WAV, OGG, OPUS e áudios do WhatsApp, até 50 MB) e cifra em PDF (até 20 MB). Trocar ou remover um arquivo apaga o antigo automaticamente. |
+| ⬆️ | **Enviar arquivos** | Áudio (MP3, M4A, WAV, OGG, OPUS e áudios do WhatsApp, até 50 MB) e letra em PDF (até 20 MB). Trocar ou remover um arquivo apaga o antigo automaticamente. |
 | 🟢 | **Acompanhar a equipe** | Na Comunidade, só os administradores veem quem está **no app agora**, quando cada um foi **visto por último** e quem **ainda não entrou**. |
 | 📌 | **Gerenciar sugestões** | Mudar o andamento, fixar as mais importantes no topo e apagar. |
 | 💬 | **Mensagens claras** | O formulário mostra o andamento (*"Enviando áudio (8,4 MB)…"*) e explica qualquer erro, como arquivo grande demais. |
@@ -200,6 +200,7 @@ update public.membros set papel = 'admin' where email = 'pessoa@gmail.com';
 | 30/11/2026 | 👥 Aba **Comunidade** com sugestões de melhoria; status de acesso visível só para administradores |
 | 30/11/2026 | 🔒 Endereços do app e do servidor fora do repositório (variáveis de ambiente na Vercel) |
 | 30/11/2026 | 📲 Convite para instalar o app no primeiro acesso (Android e iPhone) |
+| 01/12/2026 | 📄 O PDF da música passa a se chamar **Letra** (antes: cifra) |
 
 ---
 
