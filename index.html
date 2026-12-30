@@ -768,7 +768,7 @@ function renderComunidade() { renderEquipe(); renderSugestoes(); }
 function renderEquipe() {
   const el = $('#lista-equipe'); if (!el) return;
   const admin = ehAdmin();
-  // Status de acesso (online / visto / não entrou) aparece só para administradores
+  // Status de acesso (online / não entrou) aparece só para administradores
   const ordem = p => !admin ? 0 : estado.online.has(p.email) ? 0 : p.ultimo_acesso ? 1 : 2;
   const lista = [...estado.equipe].sort((a, b) => ordem(a) - ordem(b) || (a.papel === 'admin' ? -1 : 0) - (b.papel === 'admin' ? -1 : 0) || (a.nome || '').localeCompare(b.nome || ''));
   const entraram = estado.equipe.filter(p => p.primeiro_acesso).length;
@@ -776,7 +776,7 @@ function renderEquipe() {
   el.innerHTML = lista.map(p => {
     const on = admin && estado.online.has(p.email), nunca = admin && !p.ultimo_acesso;
     const quando = !admin ? (p.papel === 'admin' ? 'Administrador(a)' : 'Integrante')
-      : on ? '🟢 no app agora' : nunca ? 'Ainda não entrou' : `Visto ${tempoRelativo(p.ultimo_acesso)}`;
+      : on ? '🟢 no app agora' : nunca ? 'Ainda não entrou' : (p.papel === 'admin' ? 'Administrador(a)' : 'Integrante');
     const foto = p.foto_url ? `<img src="${esc(p.foto_url)}" alt="" referrerpolicy="no-referrer">` : esc((p.nome || p.email)[0].toUpperCase());
     return `<div class="pessoa ${on ? 'online' : ''} ${nunca ? 'nunca' : ''}">
         <div class="foto">${foto}<i></i></div>

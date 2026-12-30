@@ -57,7 +57,7 @@ No app, cada integrante entra com a própria conta Google e encontra tudo organi
 | ➕ | **Publicar avisos** | Criar, editar, fixar no topo e apagar. |
 | 🎼 | **Gerenciar músicas** | Cadastrar nome, tom, voz principal, link do YouTube e observações (estilo e ocasião). |
 | ⬆️ | **Enviar arquivos** | Áudio (MP3, M4A, WAV, OGG, OPUS e áudios do WhatsApp, até 50 MB) e letra em PDF (até 20 MB). Trocar ou remover um arquivo apaga o antigo automaticamente. |
-| 🟢 | **Acompanhar a equipe** | Na Comunidade, só os administradores veem quem está **no app agora**, quando cada um foi **visto por último** e quem **ainda não entrou**. |
+| 🟢 | **Acompanhar a equipe** | Na Comunidade, só os administradores veem quem está **no app agora** e quem **ainda não entrou**. |
 | 📌 | **Gerenciar sugestões** | Mudar o andamento, fixar as mais importantes no topo e apagar. |
 | 💬 | **Mensagens claras** | O formulário mostra o andamento (*"Enviando áudio (8,4 MB)…"*) e explica qualquer erro, como arquivo grande demais. |
 
@@ -201,6 +201,7 @@ update public.membros set papel = 'admin' where email = 'pessoa@gmail.com';
 | 30/11/2026 | 🔒 Endereços do app e do servidor fora do repositório (variáveis de ambiente na Vercel) |
 | 30/11/2026 | 📲 Convite para instalar o app no primeiro acesso (Android e iPhone) |
 | 01/12/2026 | 📄 O PDF da música passa a se chamar **Letra** (antes: cifra) |
+| 30/12/2026 | 👥 Comunidade: sai o "visto por último"; fica só quem está no app agora e quem ainda não entrou |
 
 ---
 
